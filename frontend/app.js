@@ -1,32 +1,41 @@
 const API = "http://localhost:5000/api";
 
-// ================= NAV =================
-function showPage(page) {
-  menuPage.style.display = "none";
-  orderPage.style.display = "none";
-  statsPage.style.display = "none";
+// LOGIN
+function login() {
+  const u = username.value;
+  const p = password.value;
 
-  if (page === "menu") menuPage.style.display = "block";
-  if (page === "orders") orderPage.style.display = "block";
-  if (page === "stats") {
-    statsPage.style.display = "block";
-    drawChart();
+  if (u === "admin" && p === "123") {
+    localStorage.setItem("token", "ok");
+    window.location = "dashboard.html";
+  } else {
+    alert("Sai tài khoản");
   }
 }
 
-// ================= MENU =================
+// LOGOUT
+function logout() {
+  localStorage.removeItem("token");
+  window.location = "index.html";
+}
+
+// LOAD MENU
 function loadMenu() {
   fetch(API + "/menu")
-    .then(r => r.json())
+    .then(res => res.json())
     .then(data => {
-      menuTable.innerHTML = "";
-      data.forEach(m => {
-        menuTable.innerHTML += `
+      const table = document.getElementById("menuTable");
+      table.innerHTML = "";
+
+      data.forEach(item => {
+        table.innerHTML += `
           <tr>
-            <td>${m.name}</td>
-            <td>${m.price}</td>
+            <td>${item.id}</td>
+            <td>${item.name}</td>
+            <td>${item.price}</td>
             <td>
-              <button onclick="deleteMenu(${m.id})">Xóa</button>
+              <button class="btn btn-warning btn-sm" onclick="editMenu(${item.id}, '${item.name}', ${item.price})">Sửa</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteMenu(${item.id})">Xóa</button>
             </td>
           </tr>
         `;
@@ -34,53 +43,32 @@ function loadMenu() {
     });
 }
 
+// ADD
 function addMenu() {
   fetch(API + "/menu", {
     method: "POST",
     headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({ name: name.value, price: price.value })
+    body: JSON.stringify({
+      name: name.value,
+      price: price.value
+    })
   }).then(loadMenu);
 }
 
+// DELETE
 function deleteMenu(id) {
   fetch(API + "/menu/" + id, { method: "DELETE" })
     .then(loadMenu);
 }
 
-// ================= ORDERS =================
-let orders = [];
+// EDIT
+function editMenu(id, oldName, oldPrice) {
+  const newName = prompt("Tên:", oldName);
+  const newPrice = prompt("Giá:", oldPrice);
 
-function createOrder() {
-  const total = Math.floor(Math.random() * 200000);
-  orders.push({ id: Date.now(), total });
-  loadOrders();
-}
-
-function loadOrders() {
-  orderList.innerHTML = "";
-  orders.forEach(o => {
-    orderList.innerHTML += `<li>Đơn #${o.id} - ${o.total} VND</li>`;
-  });
-}
-
-// ================= CHART =================
-function drawChart() {
-  const ctx = document.getElementById("chart");
-
-  new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels: orders.map(o => o.id),
-      datasets: [{
-        label: "Doanh thu",
-        data: orders.map(o => o.total)
-      }]
-    }
-  });
-}
-
-// ================= AUTH =================
-function logout() {
-  localStorage.removeItem("token");
-  location = "index.html";
+  fetch(API + "/menu/" + id, {
+    method: "PUT",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ name: newName, price: newPrice })
+  }).then(loadMenu);
 }
